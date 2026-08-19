@@ -65,16 +65,14 @@ func (bridge *Bridge) Consume(ctx context.Context, handler func(msg jetstream.Ms
 		return err
 	}
 
-	consCtx, err := consumer.Consume(handler)
+	сс, err := consumer.Consume(handler)
 	if err != nil {
 		return err
 	}
 
-	go func() {
-		<-ctx.Done()
-		consCtx.Stop()
-		log.Println("STOP NATS CONS")
-	}()
+	<-ctx.Done()
+	сс.Stop()
+	<-сс.Closed()
 
 	return nil
 }

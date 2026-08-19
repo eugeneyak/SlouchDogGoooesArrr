@@ -50,7 +50,18 @@ func main() {
 
 func forwardMethods(ctx context.Context, td *tdlib.TDLib, bridge *bridge.Bridge) {
 	err := bridge.Consume(ctx, func(msg jetstream.Msg) {
-		td.SendJSON(string(msg.Data()))
+		data := msg.Data()
+
+		var s Typed
+
+		err := json.Unmarshal(data, &s)
+		if err != nil {
+			log.Println(err)
+		}
+
+		log.Printf("[NATS -> TD] %s", s.T)
+
+		td.SendJSON(string(data))
 		msg.DoubleAck(ctx)
 	})
 	if err != nil {
@@ -68,7 +79,7 @@ func forwardUpdates(ctx context.Context, td *tdlib.TDLib, bridge *bridge.Bridge)
 			continue
 		}
 
-		log.Println(s.T)
+		log.Printf("[TD -> NATS] %s", s.T)
 
 		bridge.EmitUpdate(s.T, []byte(update))
 	}
