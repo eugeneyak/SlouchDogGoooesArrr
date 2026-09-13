@@ -10,7 +10,10 @@ import (
 	"slouchdog/tdlib"
 	"sync"
 	"syscall"
+	"time"
 
+	"github.com/nats-io/nats-server/v2/server"
+	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -19,15 +22,34 @@ type Typed struct {
 }
 
 func main() {
-	natsURL := os.Getenv("NATS_URL")
-	if natsURL == "" {
-		log.Fatalln("NATS_URL is empty")
-	}
-
 	ctx, stop := signal.NotifyContext(
 		context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGINT,
 	)
 	defer stop()
+
+	natsURL := os.Getenv("NATS_URL")
+	if natsURL == "" {
+		log.Printf("NATS_URL is empty, embedded NATS is starting...")
+
+		natsURL = nats.DefaultURL
+
+		opts := &server.Options{
+			JetStream: true,
+		}
+
+		ns, err := server.NewServer(opts)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		go ns.Start()
+
+		if ns.ReadyForConnections(4 * time.Second) {
+			log.Printf("ebedded NATS started at %s", nats.DefaultURL)
+		} else {
+			log.Fatal("NATS not ready")
+		}
+	}
 
 	bridge, err := bridge.Connect(ctx, natsURL)
 	if err != nil {

@@ -1,8 +1,7 @@
 package tdlib
 
 /*
-#cgo CFLAGS: -I/usr/src/td/tdlib/include
-#cgo LDFLAGS: -L/usr/src/td/build -Wl,-rpath,/usr/src/td/build -ltdjson -ldl
+#cgo LDFLAGS: -ltdjson -ldl
 
 #include <stdlib.h>
 #include <td/telegram/td_json_client.h>
